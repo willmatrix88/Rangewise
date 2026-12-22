@@ -333,8 +333,8 @@ function searchPlaces(q){const q0=q;q=q.trim().toLowerCase();if(q.length<2)retur
  const qs=q.replace(/\s+(nsw|vic|qld|sa|wa|tas|act|nt)\b.*$/,''),stq=(q.match(/\s(nsw|vic|qld|sa|wa|tas|act|nt)\b/)||[])[1];
  const pl=r=>({label:r[0]+' '+r[1]+' '+r[2],p:[r[3],r[4]]});
  const ORD={NSW:0,VIC:1,QLD:2,WA:3,SA:4,ACT:5,TAS:6,NT:7},MAJ={perth:'WA',richmond:'VIC'};
- const AL={'gold coast':['Surfers Paradise','QLD'],'sunshine coast':['Maroochydore','QLD'],'central coast':['Gosford','NSW'],'hunter valley':['Cessnock','NSW'],'blue mountains':['Katoomba','NSW']};
- if(AL[qs]){const [an,ast]=AL[qs];const r=PLACES.find(x=>x[0]===an&&x[1]===ast);if(r)return[{...pl(r),label:r[0]+' '+r[1]+' '+r[2]}]}
+ const AL={'logan':['Logan Central','QLD'],'logan city':['Logan Central','QLD'],'moreton bay':['Redcliffe','QLD'],'tweed':['Tweed Heads','NSW'],'illawarra':['Wollongong','NSW'],'southern highlands':['Bowral','NSW'],'gold coast':['Surfers Paradise','QLD'],'sunshine coast':['Maroochydore','QLD'],'central coast':['Gosford','NSW'],'hunter valley':['Cessnock','NSW'],'blue mountains':['Katoomba','NSW']};
+ if(AL[qs]&&(!stq||AL[qs][1].toLowerCase()===stq)){const [an,ast]=AL[qs];const r=PLACES.find(x=>x[0]===an&&x[1]===ast);if(r)return[{...pl(r),label:r[0]+' '+r[1]+' '+r[2]}]}
  const exact=[],pre=[],mid=[],sc=[];
  for(const r of PLACES){const n=r[0].toLowerCase();if(stq&&r[1].toLowerCase()!==stq)continue;if(n===qs)exact.push(r);else if(n.startsWith(qs)){if(pre.length<8)pre.push(r)}else if(mid.length<4&&qs.length>3&&n.includes(qs))mid.push(r)}
  for(let i=0;i<SITES.length&&sc.length<3;i++){const s=SITES[i];if(s.n.toLowerCase().includes(qs))sc.push({label:s.n+' '+(s.net||'Supercharger'),sub:s.a,p:[s.la,s.lo],site:i})}
@@ -445,7 +445,8 @@ function planTrip(S,E,o,c){
    const d=dist(A2,B,o);
    const ch2=A2.site>=0&&!shut(SITES[A2.site]),dep2=ch2?Math.max(soc,o.M):soc,e2=useP(d,climb(A2,B,o),c);
    legs.push({from:A2,to:B,d,dep:dep2,arr:dep2-e2,ct:ch2&&dep2>soc?chargeMin(soc,dep2,Math.min(kwOf(SITES[A2.site]),c.kw),c.B)+o.ovh:0,dep0:soc,impossible:true});
-   alerts.push(['bad',`Can't reach ${B.site>=0?SITES[B.site].n:'the destination'} on ${SCW(1)} alone. ${A2.site>=0?'The last one in reach is '+SITES[A2.site].n+', then':'There is'} a gap of about ${Math.round(d)} km, and your car covers about ${Math.round(c.R/c.f*(dep2/100))} km from ${Math.round(dep2)}%. You'd need other chargers on that stretch.`]);
+   const cover=Math.round(c.R/c.f*(dep2/100));let nb=-1,nd=1e9;if(A2===A)for(let i=0;i<SITES.length;i++){if(AV[i]||!sameLand(A,SN[i])||hav([SITES[i].la,SITES[i].lo],A.p)<2)continue;const di=dist(A,SN[i],o);if(di<nd){nd=di;nb=i}}
+   alerts.push(['bad',A2===A&&nb>=0&&nd>cover&&nd<d?`Your start charge of ${Math.round(dep2)}% covers about ${cover} km, and the nearest charger your car can use, ${SITES[nb].n}, is about ${Math.round(nd)} km away. Charge before you leave, or raise Start charge if your battery is higher.`:`Can't reach ${B.site>=0?SITES[B.site].n:'the destination'} on ${SCW(1)} alone. ${A2.site>=0?'The last one in reach is '+SITES[A2.site].n+', then':'There is'} a gap of about ${Math.round(d)} km, and your car covers about ${cover} km from ${Math.round(dep2)}%. You'd need other chargers on that stretch.`]);
    return{legs,alerts,fail:true}}
   const seq=unwind(r),seg=[];
   for(let i=1;i<seq.length;i++){const x=seq[i],pv=seq[i-1],L={from:pv.node,to:x.node,d:x.d,q:x.q,dep0:pv.soc,dep:x.dep,arr:x.soc,ct:x.ct,low};
