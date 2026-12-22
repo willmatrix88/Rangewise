@@ -178,6 +178,15 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;padding:6px 0}
 </section>
 
 <section class="view" id="v-log">
+ <div class="card" id="fbtcard"><h2>Novated lease (FBT-exempt)</h2>
+  <div class="tot" id="ftot"></div>
+  <div class="grid2" style="margin-top:12px">
+   <div style="grid-column:1/-1"><label for="ftax">Your tax rate (PAYG)</label><select id="ftax"><option value="0">0% · up to $18,200</option><option value="0.15">15% · $18,201 to $45,000</option><option value="0.3">30% · $45,001 to $135,000</option><option value="0.37">37% · $135,001 to $190,000</option><option value="0.45">45% · over $190,000</option></select></div>
+   <div style="grid-column:1/-1"><label for="fpet">Petrol car to compare (L/100 km)</label><input type="number" id="fpet" step="0.1" min="2" max="25" inputmode="decimal"></div>
+  </div>
+  <label class="tog" for="fmed" style="margin-top:12px"><span><b>Add 2% Medicare levy</b><small>Most people pay it on top of the rate above.</small></span><input type="checkbox" id="fmed" role="switch"><i aria-hidden="true"></i></label>
+  <label class="tog" for="fgst"><span><b>Also save the GST</b><small>Only if your employer passes on the GST credits.</small></span><input type="checkbox" id="fgst" role="switch"><i aria-hidden="true"></i></label>
+  <p class="note" id="fnote"></p></div>
  <div class="card"><h2>Charging log</h2><div class="tot" id="ltot"></div><p class="note" id="lstore"></p></div>
  <div class="card">
   <h2 id="lfh">Add a session</h2>
@@ -640,9 +649,19 @@ async function initStore(){
   col.onSnapshot(snap=>{const rows=snap.docs.map(d=>d.data()).filter(x=>x&&x.kind==='log');if(!snap.metadata.fromCache){clearTimeout(timer);
     const old=ls.get('log',[]);if(old.length&&!ls.get('migrated',false)){ls.set('migrated',true);old.forEach(x=>{if(!rows.find(r=>r.id===x.id))col.doc(x.id).set(x)})}}
    LOGS=rows;renderLog()},()=>{clearTimeout(timer);$('lstore').textContent='Your saved log can\'t be reached right now.'})}catch(e){}}
+function fbtSet(){return Object.assign({tax:0.3,med:true,gst:false,pet:8},ls.get('fbt',{}))}
+function renderFbt(L){const f=fbtSet();$('ftax').value=String(f.tax);$('fmed').checked=f.med;$('fgst').checked=f.gst;if(document.activeElement!==$('fpet'))$('fpet').value=f.pet;
+ const rate=f.tax>0?f.tax+(f.med?0.02:0):0,k=(f.gst?10/11:1)*(1-rate);
+ const cost=L.reduce((s,x)=>s+(+x.cost||0),0),wk=L.filter(x=>+x.km>0),km=wk.reduce((s,x)=>s+(+x.km),0),kc=wk.reduce((s,x)=>s+(+x.cost||0),0);
+ const per=km?kc*k/km:null,pet=+f.pet>0?+f.pet:0,c=v=>v<1?(v*100).toFixed(1)+'c':'$'+v.toFixed(2);
+ $('ftot').innerHTML=[['Cost total',L.length?'$'+cost.toFixed(2):'—'],['Effective cost',L.length?'$'+(cost*k).toFixed(2):'—'],['Cost per km',per!=null?c(per):'—'],['Petrol equivalent',per!=null&&pet?'$'+(per*100/pet).toFixed(2)+'/L':'—']].map(([a,b])=>`<div class="stat"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
+ const pct=Math.round(rate*100);
+ $('fnote').textContent=`Charging is paid from your pre-tax salary${f.gst?' without GST':''}, so each $1 of charging costs you $${k.toFixed(2)}${rate?' at a '+pct+'% tax rate'+(f.med?' including Medicare':''):''}. Cost per km is after tax and uses sessions where you entered km. Petrol equivalent is the fuel price a car using ${pet?pet:'?'} L/100 km would need to cost the same per km. Rates are 2026-27 resident rates.`}
+['ftax','fmed','fgst','fpet'].forEach(id=>$(id).addEventListener(id==='fpet'?'input':'change',()=>{const f=fbtSet();f.tax=+$('ftax').value;f.med=$('fmed').checked;f.gst=$('fgst').checked;const v=parseFloat($('fpet').value);if(v>0&&v<=40)f.pet=v;ls.set('fbt',f);renderFbt(LOGS)}));
 function renderLog(){
  $('lstore').textContent=store?store.label:'';
  const L=[...LOGS].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.ts-a.ts);
+ renderFbt(L);
  const kwh=L.reduce((s,x)=>s+(+x.kwh||0),0),cost=L.reduce((s,x)=>s+(+x.cost||0),0);const withKm=L.filter(x=>+x.km>0);const km=withKm.reduce((s,x)=>s+(+x.km),0),kmCost=withKm.reduce((s,x)=>s+(+x.cost||0),0),kmKwh=withKm.reduce((s,x)=>s+(+x.kwh||0),0);
  const sc=L.filter(x=>x.site!=='other');
  $('ltot').innerHTML=[['Sessions',L.length],['Energy',kwh.toFixed(1)+' kWh'],['Spent','$'+cost.toFixed(2)],['Average price',kwh?'$'+(cost/kwh).toFixed(3)+'/kWh':'—'],['Cost per 100 km',km?'$'+(kmCost/km*100).toFixed(2):'—'],['Energy per 100 km',km?(kmKwh/km*100).toFixed(1)+' kWh':'—']].map(([a,b])=>`<div class="stat"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
