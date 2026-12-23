@@ -1,5 +1,5 @@
 // Rangewise offline cache: app files are kept so the planner opens without signal.
-const V='rangewise-v3';
+const V='rangewise-v4';
 const FILES=['./','index.html','manifest.webmanifest','sites.json','nt.json','places.json','roads.json','land.json','icon-192.png','icon-512.png','icon-maskable.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

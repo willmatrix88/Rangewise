@@ -92,7 +92,7 @@ input[type=range]{width:100%;accent-color:var(--blue);height:32px}
 .stopc .ad{color:var(--mut);font-size:14px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .chip{background:var(--card);border-radius:99px;padding:3px 10px;font-size:13px;color:#3a3a3c}
-.chip.ntc{background:#f3e8fa;color:var(--nt);font-weight:600}.ntag{display:inline-block;vertical-align:2px;margin-left:6px;background:var(--nt);color:#fff;font-size:11px;font-weight:600;line-height:1;padding:3px 6px;border-radius:6px}.mleg{font-size:13px;color:var(--mut);padding:8px 6px 0;display:flex;gap:16px;align-items:center;pointer-events:none}.mleg[hidden]{display:none}.mleg i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#8e8e93;margin-right:4px;vertical-align:-1px}.mleg i.d{border-radius:1px;transform:rotate(45deg);background:var(--nt)}
+.chip.ntc{background:#f3e8fa;color:var(--nt);font-weight:600}.ntag{display:inline-block;vertical-align:2px;margin-left:6px;background:var(--nt);color:#fff;font-size:11px;font-weight:600;line-height:1;padding:3px 6px;border-radius:6px}.mleg{font-size:13px;color:var(--mut);padding:8px 6px 0;display:flex;gap:16px;align-items:center;pointer-events:none}.mleg[hidden]{display:none!important}.mleg i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#8e8e93;margin-right:4px;vertical-align:-1px}.mleg i.d{border-radius:1px;transform:rotate(45deg);background:var(--nt)}
 .chip.mine{background:#e3efff;color:#0058b9}
 .soc{height:8px;border-radius:99px;background:#e5e5ea;position:relative;overflow:hidden;margin:8px 0 4px}
 .soc i{position:absolute;top:0;bottom:0;border-radius:99px}
@@ -123,6 +123,7 @@ h2{font-size:22px;font-weight:700;margin:0 0 12px;letter-spacing:-.01em}
 .gmap{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 details summary{cursor:pointer;color:var(--mut);font-size:14px;padding:6px 0}
 @media(prefers-reduced-motion:no-preference){.btn,.seg button,nav button{transition:background .15s,color .15s}}
+[hidden]{display:none!important}.dist2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px}.hint{display:block;color:var(--mut);font-size:13px;margin-top:6px}.linkb{background:none;border:0;padding:0;color:var(--blue,#0a66ff);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -182,7 +183,7 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;padding:6px 0}
   <div class="tot" id="ftot"></div>
   <div class="grid2" style="margin-top:12px">
    <div style="grid-column:1/-1"><label for="ftax">Your tax rate (PAYG)</label><select id="ftax"><option value="0">0% · up to $18,200</option><option value="0.15">15% · $18,201 to $45,000</option><option value="0.3">30% · $45,001 to $135,000</option><option value="0.37">37% · $135,001 to $190,000</option><option value="0.45">45% · over $190,000</option></select></div>
-   <div style="grid-column:1/-1"><label for="fpet">Petrol car to compare (L/100 km)</label><input type="number" id="fpet" step="0.1" min="2" max="25" inputmode="decimal"></div>
+   <div style="grid-column:1/-1"><label for="fpet">Petrol car to compare (L/100 km)</label><input type="number" id="fpet" step="0.1" min="2" max="25" inputmode="decimal"><small class="hint" id="fpm"></small></div>
   </div>
   <label class="tog" for="fmed" style="margin-top:12px"><span><b>Add 2% Medicare levy</b><small>Most people pay it on top of the rate above.</small></span><input type="checkbox" id="fmed" role="switch"><i aria-hidden="true"></i></label>
   <label class="tog" for="fgst"><span><b>Also save the GST</b><small>Only if your employer passes on the GST credits.</small></span><input type="checkbox" id="fgst" role="switch"><i aria-hidden="true"></i></label>
@@ -196,7 +197,7 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;padding:6px 0}
     <div><label for="lsite">Where</label><select id="lsite"></select></div>
     <div><label for="lkwh">kWh added</label><input type="number" id="lkwh" step="0.1" min="0" inputmode="decimal" required></div>
     <div><label for="lcost">Cost (AUD)</label><input type="number" id="lcost" step="0.01" min="0" inputmode="decimal" required></div>
-    <div><label for="lkm">Km driven since last charge</label><input type="number" id="lkm" step="1" min="0" inputmode="numeric" placeholder="Optional"></div>
+    <div style="grid-column:1/-1"><label for="lkm">Distance</label><div class="dist2"><select id="lkmm" aria-label="Distance type"><option value="km">Since last charge</option><option value="odo">Odometer</option></select><input type="number" id="lkm" step="1" min="0" inputmode="numeric" placeholder="Optional"></div><small class="hint" id="lkmh"></small></div>
     <div><label for="lnote">Note</label><input type="text" id="lnote" placeholder="Optional"></div>
    </div>
    <div class="acts" style="margin-top:12px"><button class="btn pri" type="submit" id="lsave">Save session</button><button class="btn" type="button" id="lcancel" hidden>Cancel edit</button></div>
@@ -650,33 +651,54 @@ async function initStore(){
   col.onSnapshot(snap=>{const rows=snap.docs.map(d=>d.data()).filter(x=>x&&x.kind==='log');if(!snap.metadata.fromCache){clearTimeout(timer);
     const old=ls.get('log',[]);if(old.length&&!ls.get('migrated',false)){ls.set('migrated',true);old.forEach(x=>{if(!rows.find(r=>r.id===x.id))col.doc(x.id).set(x)})}}
    LOGS=rows;renderLog()},()=>{clearTimeout(timer);$('lstore').textContent='Your saved log can\'t be reached right now.'})}catch(e){}}
-function fbtSet(){return Object.assign({tax:0.3,med:true,gst:false,pet:8},ls.get('fbt',{}))}
-function renderFbt(L){const f=fbtSet();$('ftax').value=String(f.tax);$('fmed').checked=f.med;$('fgst').checked=f.gst;if(document.activeElement!==$('fpet'))$('fpet').value=f.pet;
- const rate=f.tax>0?f.tax+(f.med?0.02:0):0,k=(f.gst?10/11:1)*(1-rate);
- const cost=L.reduce((s,x)=>s+(+x.cost||0),0),wk=L.filter(x=>+x.km>0),km=wk.reduce((s,x)=>s+(+x.km),0),kc=wk.reduce((s,x)=>s+(+x.cost||0),0);
- const per=km?kc*k/km:null,pet=+f.pet>0?+f.pet:0,c=v=>v<1?(v*100).toFixed(1)+'c':'$'+v.toFixed(2);
+/* km driven for each session: typed as km since last charge, or worked out from odometer readings */
+function logKm(L){const asc=[...L].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.ts-b.ts),m=new Map();let prev=null;
+ for(const x of asc){const k=+x.km>0?+x.km:0,od=+x.odo>0?+x.odo:0;
+  if(k){m.set(x.id,k);if(prev!=null&&!od)prev+=k}
+  if(od){if(!k&&prev!=null&&od>prev&&od-prev<5000)m.set(x.id,od-prev);prev=od}}
+ return m}
+/* a petrol car of the same size, with its claimed combined fuel use (L/100 km) */
+const PETROL={light:['Mazda2 1.5 auto',5.0,'light hatch'],small:['Toyota Corolla 2.0 hatch',6.0,'small car'],smallsuv:['Mazda CX-30 2.0',6.5,'small SUV'],medcar:['Mazda6 2.5',7.0,'medium car'],medsuv:['Mazda CX-5 2.5 AWD',7.4,'medium SUV'],largesuv:['Kia Sorento 3.5 V6',10.0,'large SUV'],largecar:['BMW 530i',6.7,'large luxury car'],sports:['Mazda MX-5 2.0 auto',7.0,'sports car'],van:['Kia Carnival 3.5 V6',9.6,'people mover']};
+const PCLS=[[/Model X|EV9|Ioniq 9|EX90|Polestar 3|Xpeng G9|BMW iX x|Q8 e-tron|Eletre/,'largesuv'],[/Model S|EQE 300|EQS|BMW i5|BMW i7|G80|Zeekr 001|Taycan|e-tron GT/,'largecar'],[/Cyberster/,'sports'],[/Buzz/,'van'],
+ [/^Model 3|BYD Seal (Dyn|Prem|Perf)|Ioniq 6|Polestar 2|BMW i4|Mazda 6e|CLA/,'medcar'],[/Dolphin|GWM Ora|Inster|Mini Cooper/,'light'],[/MG4|Leaf|Cupra Born|Megane/,'small'],
+ [/Atto|Kona|EV3|Niro|ZS EV|e-2008|MX-30|Omoda|Smart|EX30|EX40|Zeekr X|iX1|iX2|EQA|EQB|Countryman/,'smallsuv']];
+function petMatch(){const m=MODELS[+$('model').value];const n=m?m[0]:'';const hit=PCLS.find(([re])=>re.test(n));return PETROL[hit?hit[1]:'medsuv']}
+function fbtSet(){const f=Object.assign({tax:0.3,med:true,gst:false},ls.get('fbt',{}));if(f.petAuto==null)f.petAuto=!(f.pet>0&&f.pet!==8);return f}
+function renderFbt(L){const f=fbtSet(),pm=petMatch();$('ftax').value=String(f.tax);$('fmed').checked=f.med;$('fgst').checked=f.gst;
+ const pet=f.petAuto?pm[1]:(+f.pet>0?+f.pet:pm[1]);if(document.activeElement!==$('fpet'))$('fpet').value=pet;
+ $('fpm').innerHTML=f.petAuto?`Matched to a ${esc(pm[0])} (${esc(pm[2])}), ${pm[1].toFixed(1)} L/100 km claimed. Change it to compare another car.`:`Your own figure. <button type="button" class="linkb" id="fpmr">Use ${pm[1].toFixed(1)} from a ${esc(pm[0])}</button>`;
+ const rate=f.tax>0?f.tax+(f.med?0.02:0):0,k=(f.gst?10/11:1)*(1-rate),KM=logKm(L);
+ const cost=L.reduce((s,x)=>s+(+x.cost||0),0),wk=L.filter(x=>KM.has(x.id)),km=wk.reduce((s,x)=>s+KM.get(x.id),0),kc=wk.reduce((s,x)=>s+(+x.cost||0),0);
+ const per=km?kc*k/km:null,c=v=>v<1?(v*100).toFixed(1)+'c':'$'+v.toFixed(2);
  $('ftot').innerHTML=[['Cost total',L.length?'$'+cost.toFixed(2):'—'],['Effective cost',L.length?'$'+(cost*k).toFixed(2):'—'],['Cost per km',per!=null?c(per):'—'],['Petrol equivalent',per!=null&&pet?'$'+(per*100/pet).toFixed(2)+'/L':'—']].map(([a,b])=>`<div class="stat"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
  const pct=Math.round(rate*100);
- $('fnote').textContent=`Charging is paid from your pre-tax salary${f.gst?' without GST':''}, so each $1 of charging costs you $${k.toFixed(2)}${rate?' at a '+pct+'% tax rate'+(f.med?' including Medicare':''):''}. Cost per km is after tax and uses sessions where you entered km. Petrol equivalent is the fuel price a car using ${pet?pet:'?'} L/100 km would need to cost the same per km. Rates are 2026-27 resident rates.`}
-['ftax','fmed','fgst','fpet'].forEach(id=>$(id).addEventListener(id==='fpet'?'input':'change',()=>{const f=fbtSet();f.tax=+$('ftax').value;f.med=$('fmed').checked;f.gst=$('fgst').checked;const v=parseFloat($('fpet').value);if(v>0&&v<=40)f.pet=v;ls.set('fbt',f);renderFbt(LOGS)}));
+ $('fnote').textContent=`Charging is paid from your pre-tax salary${f.gst?' without GST':''}, so each $1 of charging costs you $${k.toFixed(2)}${rate?' at a '+pct+'% tax rate'+(f.med?' including Medicare':''):''}. Cost per km is after tax and uses sessions with a distance. Petrol equivalent is the fuel price a car using ${pet} L/100 km would need to cost the same per km. Rates are 2026-27 resident rates.`}
+['ftax','fmed','fgst','fpet'].forEach(id=>$(id).addEventListener(id==='fpet'?'input':'change',()=>{const f=fbtSet();f.tax=+$('ftax').value;f.med=$('fmed').checked;f.gst=$('fgst').checked;if(id==='fpet'){const v=parseFloat($('fpet').value);if(v>0&&v<=40){f.pet=v;f.petAuto=false}}ls.set('fbt',f);renderFbt(LOGS)}));
+$('fpet').addEventListener('blur',()=>renderFbt(LOGS));
+$('fpm').addEventListener('click',e=>{if(e.target.id!=='fpmr')return;const f=fbtSet();f.petAuto=true;ls.set('fbt',f);$('fpet').blur();renderFbt(LOGS)});
+$('model').addEventListener('change',()=>renderFbt(LOGS));
+function kmMode(v){$('lkmm').value=v;$('lkm').placeholder=v==='odo'?'e.g. 45210':'Optional';$('lkmh').textContent=v==='odo'?'Rangewise works out the km from your previous odometer reading.':''}
+$('lkmm').addEventListener('change',()=>{ls.set('kmmode',$('lkmm').value);kmMode($('lkmm').value)});
+kmMode(ls.get('kmmode','km'));
 function renderLog(){
  $('lstore').textContent=store?store.label:'';
  const L=[...LOGS].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.ts-a.ts);
  renderFbt(L);
- const kwh=L.reduce((s,x)=>s+(+x.kwh||0),0),cost=L.reduce((s,x)=>s+(+x.cost||0),0);const withKm=L.filter(x=>+x.km>0);const km=withKm.reduce((s,x)=>s+(+x.km),0),kmCost=withKm.reduce((s,x)=>s+(+x.cost||0),0),kmKwh=withKm.reduce((s,x)=>s+(+x.kwh||0),0);
+ const kwh=L.reduce((s,x)=>s+(+x.kwh||0),0),cost=L.reduce((s,x)=>s+(+x.cost||0),0);const KM=logKm(L),withKm=L.filter(x=>KM.has(x.id));const km=withKm.reduce((s,x)=>s+KM.get(x.id),0),kmCost=withKm.reduce((s,x)=>s+(+x.cost||0),0),kmKwh=withKm.reduce((s,x)=>s+(+x.kwh||0),0);
  const sc=L.filter(x=>x.site!=='other');
  $('ltot').innerHTML=[['Sessions',L.length],['Energy',kwh.toFixed(1)+' kWh'],['Spent','$'+cost.toFixed(2)],['Average price',kwh?'$'+(cost/kwh).toFixed(3)+'/kWh':'—'],['Cost per 100 km',km?'$'+(kmCost/km*100).toFixed(2):'—'],['Energy per 100 km',km?(kmKwh/km*100).toFixed(1)+' kWh':'—']].map(([a,b])=>`<div class="stat"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
- $('llist').innerHTML=L.length?L.map(x=>{const s=logSite(x.site);const where=s?s.n+(s.net?' · '+s.net:''):'Other / home';return`<div class="it"><div class="t"><b>${esc(where)}</b><small>${esc(x.date)} · ${(+x.kwh).toFixed(1)} kWh · $${(+x.cost).toFixed(2)} · $${x.kwh>0?(x.cost/x.kwh).toFixed(3):'—'}/kWh${+x.km>0?' · '+esc(x.km)+' km':''}</small>${x.note?`<small>${esc(x.note)}</small>`:''}</div><div class="bt"><button class="btn sm" data-ed="${esc(x.id)}">Edit</button><button class="btn sm" data-dl="${esc(x.id)}" aria-label="Delete">Delete</button></div></div>`}).join(''):'<p class="note">No sessions yet. Add one above, or tap Log charge on a planned stop.</p>'}
+ $('llist').innerHTML=L.length?L.map(x=>{const s=logSite(x.site);const where=s?s.n+(s.net?' · '+s.net:''):'Other / home';return`<div class="it"><div class="t"><b>${esc(where)}</b><small>${esc(x.date)} · ${(+x.kwh).toFixed(1)} kWh · $${(+x.cost).toFixed(2)} · $${x.kwh>0?(x.cost/x.kwh).toFixed(3):'—'}/kWh${+x.odo>0?' · odometer '+Math.round(x.odo).toLocaleString('en-AU')+' km'+(KM.has(x.id)?' ('+Math.round(KM.get(x.id))+' km)':' (first reading)'):+x.km>0?' · '+esc(x.km)+' km':''}</small>${x.note?`<small>${esc(x.note)}</small>`:''}</div><div class="bt"><button class="btn sm" data-ed="${esc(x.id)}">Edit</button><button class="btn sm" data-dl="${esc(x.id)}" aria-label="Delete">Delete</button></div></div>`}).join(''):'<p class="note">No sessions yet. Add one above, or tap Log charge on a planned stop.</p>'}
 function fillSites(){const og=(L,pre,lab)=>`<optgroup label="${lab}">`+L.map((s,j)=>({s,j})).sort((a,b)=>a.s.n.localeCompare(b.s.n)).map(x=>`<option value="${pre}${x.j}">${esc(x.s.n)}${pre?' · '+esc(x.s.net):''}</option>`).join('')+'</optgroup>';$('lsite').innerHTML='<option value="other">Other / home charging</option>'+og(TSL,'','Superchargers')+og(NTS,'n','Other fast chargers')}
 const logSite=v=>typeof v==='string'&&v[0]==='n'?NTS[+v.slice(1)]:TSL[v];
 $('lform').addEventListener('submit',async e=>{e.preventDefault();
- const ent={kind:'log',id:editId||('log-'+Date.now()),ts:Date.now(),date:$('ldate').value,site:$('lsite').value==='other'?'other':$('lsite').value[0]==='n'?$('lsite').value:+$('lsite').value,kwh:+$('lkwh').value,cost:+$('lcost').value,km:$('lkm').value?+$('lkm').value:null,note:$('lnote').value.slice(0,200)};
+ const old=editId&&LOGS.find(r=>r.id===editId),odoM=$('lkmm').value==='odo',dv=$('lkm').value?+$('lkm').value:null;
+ const ent={kind:'log',id:editId||('log-'+Date.now()),ts:old&&old.ts?old.ts:Date.now(),odo:odoM?dv:null,date:$('ldate').value,site:$('lsite').value==='other'?'other':$('lsite').value[0]==='n'?$('lsite').value:+$('lsite').value,kwh:+$('lkwh').value,cost:+$('lcost').value,km:odoM?null:dv,note:$('lnote').value.slice(0,200)};
  $('lsave').disabled=true;try{await store.put(ent);if(store.label.startsWith('Saved in this')){LOGS=await store.all()}else{const i=LOGS.findIndex(x=>x.id===ent.id);if(i>=0)LOGS[i]=ent;else LOGS.push(ent)}renderLog();resetForm()}catch(err){alertMsg('That session could not be saved. Try again.')}finally{$('lsave').disabled=false}});
 function alertMsg(t){$('lstore').textContent=t}
-function resetForm(){editId=null;$('lform').reset();$('ldate').value=today();$('lfh').textContent='Add a session';$('lsave').textContent='Save session';$('lcancel').hidden=true}
+function resetForm(){editId=null;$('lform').reset();kmMode(ls.get('kmmode','km'));$('ldate').value=today();$('lfh').textContent='Add a session';$('lsave').textContent='Save session';$('lcancel').hidden=true}
 $('lcancel').onclick=resetForm;
 $('llist').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.ed){const x=LOGS.find(r=>r.id===b.dataset.ed);if(!x)return;editId=x.id;$('ldate').value=x.date;$('lsite').value=String(x.site);$('lkwh').value=x.kwh;$('lcost').value=x.cost;$('lkm').value=x.km??'';$('lnote').value=x.note||'';$('lfh').textContent='Edit session';$('lsave').textContent='Update session';$('lcancel').hidden=false;$('lform').scrollIntoView({behavior:'smooth'})}
+ if(b.dataset.ed){const x=LOGS.find(r=>r.id===b.dataset.ed);if(!x)return;editId=x.id;$('ldate').value=x.date;$('lsite').value=String(x.site);$('lkwh').value=x.kwh;$('lcost').value=x.cost;kmMode(+x.odo>0?'odo':'km');$('lkm').value=+x.odo>0?x.odo:(x.km??'');$('lnote').value=x.note||'';$('lfh').textContent='Edit session';$('lsave').textContent='Update session';$('lcancel').hidden=false;$('lform').scrollIntoView({behavior:'smooth'})}
  if(b.dataset.dl){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap to confirm';setTimeout(()=>{b.dataset.sure='';b.textContent='Delete'},3000);return}
   await store.del(b.dataset.dl);if(store.label.startsWith('Saved in this'))LOGS=await store.all();else LOGS=LOGS.filter(x=>x.id!==b.dataset.dl);renderLog()}});
 
