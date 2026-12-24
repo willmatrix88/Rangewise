@@ -203,7 +203,7 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;padding:6px 0}
    <div class="acts" style="margin-top:12px"><button class="btn pri" type="submit" id="lsave">Save session</button><button class="btn" type="button" id="lcancel" hidden>Cancel edit</button></div>
   </form>
  </div>
- <div class="card"><h2>Sessions</h2><div class="list" id="llist"></div></div>
+ <div class="card"><h2>Sessions</h2><input type="text" id="lfind" placeholder="Search by suburb, postcode or charger" autocomplete="off" inputmode="search" enterkeyhint="search" aria-label="Search sessions"><small class="hint" id="lfc"></small><div class="list" id="llist"></div></div>
 </section>
 
 <section class="view" id="v-car">
@@ -689,7 +689,11 @@ function renderLog(){
  const kwh=L.reduce((s,x)=>s+(+x.kwh||0),0),cost=L.reduce((s,x)=>s+(+x.cost||0),0);const KM=logKm(L),withKm=L.filter(x=>KM.has(x.id));const km=withKm.reduce((s,x)=>s+KM.get(x.id),0),kmCost=withKm.reduce((s,x)=>s+(+x.cost||0),0),kmKwh=withKm.reduce((s,x)=>s+(+x.kwh||0),0);
  const sc=L.filter(x=>x.site!=='other');
  $('ltot').innerHTML=[['Sessions',L.length],['Energy',kwh.toFixed(1)+' kWh'],['Spent','$'+cost.toFixed(2)],['Average price',kwh?'$'+(cost/kwh).toFixed(3)+'/kWh':'—'],['Cost per 100 km',km?'$'+(kmCost/km*100).toFixed(2):'—'],['Energy per 100 km',km?(kmKwh/km*100).toFixed(1)+' kWh':'—']].map(([a,b])=>`<div class="stat"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
- $('llist').innerHTML=L.length?L.map(x=>{const s=logSite(x.site);const where=s?s.n+(s.net?' · '+s.net:''):'Other / home';return`<div class="it"><div class="t"><b>${esc(where)}</b><small>${esc(x.date)} · ${(+x.kwh).toFixed(1)} kWh · $${(+x.cost).toFixed(2)} · $${x.kwh>0?(x.cost/x.kwh).toFixed(3):'—'}/kWh${+x.odo>0?' · odometer '+Math.round(x.odo).toLocaleString('en-AU')+' km'+(KM.has(x.id)?' ('+Math.round(KM.get(x.id))+' km)':' (first reading)'):+x.trip>0?' · trip meter '+Math.round(x.trip).toLocaleString('en-AU')+' km'+(KM.has(x.id)?' ('+Math.round(KM.get(x.id))+' km)':' (first reading)'):+x.km>0?' · '+esc(x.km)+' km':''}</small>${x.note?`<small>${esc(x.note)}</small>`:''}</div><div class="bt"><button class="btn sm" data-ed="${esc(x.id)}">Edit</button><button class="btn sm" data-dl="${esc(x.id)}" aria-label="Delete">Delete</button></div></div>`}).join(''):'<p class="note">No sessions yet. Add one above, or tap Log charge on a planned stop.</p>'}
+ const fq=($('lfind').value||'').trim().toLowerCase(),LL=fq?L.filter(x=>{const s=logSite(x.site);return[s?s.n:'Other / home',s&&s.s,s&&s.a,s&&s.p,s&&s.st,s&&s.net,x.note,x.date].some(t=>t&&String(t).toLowerCase().includes(fq))}):L;
+ $('lfc').textContent=fq&&LL.length?`${LL.length} of ${L.length} session${L.length===1?'':'s'} match.`:'';
+ $('llist').innerHTML=LL.length?LL.map(x=>{const s=logSite(x.site);const where=s?s.n+(s.net?' · '+s.net:''):'Other / home';return`<div class="it"><div class="t"><b>${esc(where)}</b><small>${esc(x.date)} · ${(+x.kwh).toFixed(1)} kWh · $${(+x.cost).toFixed(2)} · $${x.kwh>0?(x.cost/x.kwh).toFixed(3):'—'}/kWh${+x.odo>0?' · odometer '+Math.round(x.odo).toLocaleString('en-AU')+' km'+(KM.has(x.id)?' ('+Math.round(KM.get(x.id))+' km)':' (first reading)'):+x.trip>0?' · trip meter '+Math.round(x.trip).toLocaleString('en-AU')+' km'+(KM.has(x.id)?' ('+Math.round(KM.get(x.id))+' km)':' (first reading)'):+x.km>0?' · '+esc(x.km)+' km':''}</small>${x.note?`<small>${esc(x.note)}</small>`:''}</div><div class="bt"><button class="btn sm" data-ed="${esc(x.id)}">Edit</button><button class="btn sm" data-dl="${esc(x.id)}" aria-label="Delete">Delete</button></div></div>`}).join(''):L.length?'<p class="note">No sessions match that search.</p>':'<p class="note">No sessions yet. Add one above, or tap Log charge on a planned stop.</p>'}
+$('lfind').addEventListener('input',()=>renderLog());
+$('lfind').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('lfind').blur()}});
 let LGEO=null,LGEOt=0;
 function siteRef(){if(LGEO&&Date.now()-LGEOt<6e5)return{p:LGEO,why:'where you are'};
  const f=resolve($('from').value);if(f)return{p:f.p,why:'your From entry, '+(f.short||f.label)};
